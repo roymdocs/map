@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Amit's GeoCode Finder converts latitude and longitude into India Post DIGIPIN and Google Plus Codes.">
+  <title>Amit's GeoCode Finder</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://pyscript.net/releases/2026.1.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2026.1.1/core.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="eyebrow">A PLUS TWO COMPUTER SCIENCE PROJECT</div>
+      <h1>GeoCode Finder <span>📍</span></h1>
+      <p>Turn geographical coordinates into digital addresses.</p>
+      <div class="hero-tags"><span>Python</span><span>DIGIPIN</span><span>Google Plus Codes</span></div>
+    </header>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><span class="step">01</span><h2>Enter coordinates</h2></div>
+        <span class="muted">WGS84 latitude / longitude</span>
+      </div>
+      <div class="fields">
+        <label>Latitude
+          <input id="latitude" type="number" step="any" value="9.8932350" placeholder="e.g. 9.8932350">
+        </label>
+        <label>Longitude
+          <input id="longitude" type="number" step="any" value="76.8392972" placeholder="e.g. 76.8392972">
+        </label>
+      </div>
+      <div class="actions">
+        <button id="calculate-button" class="primary">Find digital address</button>
+        <button id="clear-button" class="secondary" type="button">Clear</button>
+        <button id="sample-button" class="text-button" type="button">Load Cheenikkuzhi sample</button>
+      </div>
+      <p class="hint">DIGIPIN is available only inside the official India Post bounding box. Plus Codes work globally.</p>
+      <div id="status" class="status" role="status" aria-live="polite">Python is starting…</div>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="section-heading">
+        <div><span class="step">02</span><h2>Your digital address</h2></div>
+        <span class="success-label">Calculated</span>
+      </div>
+      <div class="result-card">
+        <div class="result-title"><div><span class="result-kicker">INDIA POST</span><h3>DIGIPIN</h3></div><span class="mini-icon">🇮🇳</span></div>
+        <div id="digipin" class="code">—</div>
+        <div class="subresult">Continuous code: <span id="digipin-raw">—</span></div>
+        <button class="copy-button" data-copy-target="digipin-raw">Copy DIGIPIN</button>
+      </div>
+      <div class="result-card">
+        <div class="result-title"><div><span class="result-kicker">OPEN LOCATION CODE</span><h3>Google Plus Code</h3></div><span class="mini-icon">🌐</span></div>
+        <div id="pluscode-short" class="code">—</div>
+        <div class="subresult">Full Plus Code: <span id="pluscode-full">—</span></div>
+        <button class="copy-button" data-copy-target="pluscode-short">Copy short code</button>
+      </div>
+      <div class="map-row">
+        <div><strong>Entered location</strong><p id="coordinate-summary">—</p></div>
+        <a id="map-link" href="#" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><span class="step">03</span><h2>How does it work?</h2></div></div>
+      <div class="explain-grid">
+        <article><div class="explain-icon">🧩</div><h3>DIGIPIN</h3><p>India Post divides its geographic bounding box into a 4 × 4 grid repeatedly. Ten selected cells create a ten-character location code.</p></article>
+        <article><div class="explain-icon">🌍</div><h3>Plus Code</h3><p>Open Location Code divides the world into progressively smaller cells and encodes the selected cell using a standard alphabet.</p></article>
+        <article><div class="explain-icon">🐍</div><h3>Python in the browser</h3><p>PyScript runs Python using WebAssembly. The calculations happen in the browser; no application server is needed.</p></article>
+      </div>
+    </section>
+
+    <footer>
+      <p>Built as a learning project by Amit · Plus Two</p>
+      <p><a href="https://www.indiapost.gov.in/digipin" target="_blank" rel="noopener">India Post DIGIPIN</a> ·
+      <a href="https://github.com/google/open-location-code" target="_blank" rel="noopener">Open Location Code</a> ·
+      <a href="https://pyscript.net/" target="_blank" rel="noopener">PyScript</a></p>
+      <p class="disclaimer">For educational use. Always verify a location code against the relevant official reference service before operational use.</p>
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-copy-target]");
+      if (!button) return;
+      const target = document.getElementById(button.dataset.copyTarget);
+      const value = target ? target.textContent.trim() : "";
+      if (!value || value === "—") return;
+      try {
+        await navigator.clipboard.writeText(value);
+        const old = button.textContent;
+        button.textContent = "Copied!";
+        setTimeout(() => button.textContent = old, 1400);
+      } catch {
+        button.textContent = "Copy unavailable";
+      }
+    });
+  </script>
+  <script type="py" src="./main.py" config="./pyscript.json"></script>
+</body>
+</html>
