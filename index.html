@@ -320,13 +320,65 @@
     }
 
     .decode-row > div { flex: 1 1 220px; }
+
+    /* ===== v8 additions ===== */
+    html { scroll-behavior: smooth; }
+    .card { scroll-margin-top: 12px; }
+
+    .nav-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+    .nav-chips a {
+      font-size: 0.78rem; font-weight: 600; text-decoration: none;
+      color: var(--accent-hover); background: var(--accent-soft);
+      border: 1px solid #80ccff; padding: 3px 11px; border-radius: 999px;
+    }
+    .nav-chips a:hover { background: #c8ebff; }
+
+    textarea {
+      width: 100%; padding: 9px 11px; font-size: 0.86rem; font-family: var(--mono);
+      border: 1px solid var(--border); border-radius: 6px; background: #fbfcfd;
+      color: var(--text); resize: vertical; line-height: 1.5;
+    }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+    @media (max-width: 720px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+
+    .chk-row { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; align-items: center; }
+    label.chk {
+      display: inline-flex; align-items: center; gap: 5px; margin: 0;
+      font-weight: 500; font-size: 0.84rem; cursor: pointer;
+    }
+
+    .status { font-size: 0.82rem; color: var(--muted); }
+    .status.err { color: var(--error-text); }
+
+    #indiaMap {
+      width: 100%; height: 520px; border-radius: 8px;
+      border: 1px solid var(--border); margin-top: 10px; z-index: 1;
+    }
+
+    .tile-lbl {
+      transform: translate(-50%, -50%);
+      font: 700 12px var(--mono); white-space: nowrap; pointer-events: none;
+      text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+    }
+
+    .about p, .about li { font-size: 0.9rem; max-width: 78ch; }
+    .about h3 { font-size: 0.95rem; margin: 16px 0 6px; }
+    .about ol, .about ul { padding-left: 20px; margin: 6px 0; }
+    .mini-grid { width: auto; margin: 6px 0 4px; }
+    .mini-grid td {
+      text-align: center; width: 46px; height: 38px; font-weight: 700;
+      border: 1px solid var(--border); font-size: 1rem;
+    }
+    .mini-grid td.dim { color: var(--muted); font-weight: 500; font-size: 0.72rem; border: none; }
+    footer.foot { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="project-banner">
       <div class="project-title">MAP CODING Exploration project by Amit Lijo</div>
-      <div class="project-date">17 Dec 2026 • v7</div>
+      <div class="project-date">17 Dec 2026 </div>
     </div>
 
     <h1>DIGIPIN Encoder, Decoder &amp; 10-Level Grid Map</h1>
@@ -334,7 +386,18 @@
       India Post 10-character geocode (~3.8 m × 3.8 m grid) • Bounds: Lat 2.5°–38.5° N, Lon 63.5°–99.5° E
     </p>
 
-    <div class="card">
+    <nav class="nav-chips" aria-label="Sections">
+      <a href="#sec-generate">Generate</a>
+      <a href="#sec-share">Share location</a>
+      <a href="#sec-grid">10-level map</a>
+      <a href="#sec-iframe">Google embed</a>
+      <a href="#sec-india">India tiles (L1–L10)</a>
+      <a href="#sec-decode">Decode</a>
+      <a href="#sec-trace">Trace</a>
+      <a href="#sec-about">How DIGIPIN works</a>
+    </nav>
+
+    <div class="card" id="sec-generate">
       <form id="encodeForm">
         <div class="grid-2">
           <div>
@@ -369,7 +432,55 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-share">
+      <h2>📍 Share My Location</h2>
+      <div class="grid-2">
+        <div>
+          <label for="shareName">Location name</label>
+          <input id="shareName" type="text" maxlength="80" placeholder="e.g. Home, Office, Meeting point" autocomplete="off" />
+        </div>
+        <div>
+          <label for="addrFull">Full address</label>
+          <input id="addrFull" type="text" placeholder="Click “Fetch address” or type it here" autocomplete="off" />
+        </div>
+      </div>
+      <div class="grid-4">
+        <div><label for="addrCity">City / Town</label><input id="addrCity" type="text" autocomplete="off" /></div>
+        <div><label for="addrDistrict">District</label><input id="addrDistrict" type="text" autocomplete="off" /></div>
+        <div><label for="addrState">State</label><input id="addrState" type="text" autocomplete="off" /></div>
+        <div><label for="addrPin">PIN code</label><input id="addrPin" type="text" inputmode="numeric" autocomplete="off" /></div>
+      </div>
+
+      <div class="chk-row">
+        <span style="font-size: 0.82rem; font-weight: 600;">Include in shared message:</span>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incName" checked /> Location name</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incAddress" checked /> Full address</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incRegion" checked /> City, district, state, PIN</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incDigipin" checked /> DIGIPIN</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incCoords" checked /> Latitude / Longitude</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incLink" checked /> Google Maps link</label>
+      </div>
+
+      <label for="shareMessage" style="margin-top: 14px;">Draft Message preview (Please add your Nuilding name/house name, Number etc. Also double check City, PIN code etc for accuracy)</label>
+      <textarea id="shareMessage" rows="8"></textarea>
+
+      <div class="actions">
+        <button type="button" id="fetchAddrBtn">Fetch address for this point</button>
+        <button type="button" id="shareBtn" class="primary">Share…</button>
+        <button type="button" id="waBtn" class="allow-loc">WhatsApp</button>
+        <button type="button" id="copyMsgBtn">Copy message</button>
+        <button type="button" id="resetMsgBtn" title="Discard your edits and rebuild the message from the fields above">Reset message</button>
+        <span id="shareStatus" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <div id="addrNote" class="note"></div>
+      <div class="note">
+        The message uses whichever point is currently selected above (GPS, typed, or clicked on a map). The address is looked up from
+        <strong>OpenStreetMap (Nominatim)</strong> because Google&rsquo;s Geocoding API needs a private API key that cannot be safely embedded in a public HTML file.
+        The <strong>Google Maps link uses the exact latitude/longitude</strong> (7 decimals). You can correct any address field by hand, or edit the message text directly before sharing. Once you edit the message it stops updating automatically; use <strong>Reset message</strong> to rebuild it from the fields and tick boxes.
+      </div>
+    </div>
+
+    <div class="card" id="sec-grid">
       <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
       <div class="level-bar">
         <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
@@ -386,7 +497,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-iframe">
       <h2>Google Maps Embed (iframe)</h2>
       <div class="actions" style="margin-top: 0;">
         <button type="button" id="iframeZoomPinBtn" class="lvl-btn active">Pin View (z=19)</button>
@@ -404,7 +515,27 @@
       ></iframe>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-india">
+      <h2>India Division Map — All DIGIPIN Tiles by Level</h2>
+      <div class="level-bar">
+        <span style="font-size: 0.82rem; font-weight: 600;">Show tiles of Level:</span>
+        <div id="indiaLevelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
+        <button type="button" id="indiaFitBtn" class="lvl-btn">Fit India</button>
+        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
+          <input type="checkbox" id="indiaLabels" checked />
+          Show tile codes
+        </label>
+      </div>
+      <div id="indiaInfo" class="meta" style="margin-top: 8px;"></div>
+      <div id="indiaMap"></div>
+      <div class="note">
+        <strong>L1</strong> splits the whole DIGIPIN area (all of India plus surrounding sea and land) into 16 tiles, <strong>L2</strong> into 256, <strong>L3</strong> into 4,096.
+        From <strong>L4</strong> upward the map zooms to the area around your selected point and draws every tile in view (up to 4,096), redrawing as you pan or zoom.
+        The tile containing your current point is highlighted in blue. Click anywhere on this map to select a new point. This is a separate Leaflet map because Google&rsquo;s <code>iframe</code> embed cannot draw custom tile overlays.
+      </div>
+    </div>
+
+    <div class="card" id="sec-decode">
       <h2>Reverse Lookup (DIGIPIN → Cell Center)</h2>
       <div class="decode-row">
         <div>
@@ -417,7 +548,7 @@
       <div id="decodeOutput" class="meta" style="margin-top: 10px;"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-trace">
       <h2>Level-by-Level Subdivision Trace (Click a row to zoom map)</h2>
       <div style="overflow-x: auto;">
         <table>
@@ -436,6 +567,56 @@
         </table>
       </div>
     </div>
+  <div class="card about" id="sec-about">
+      <h2>How DIGIPIN works — the 10-level approach</h2>
+      <p>
+        DIGIPIN (Digital Postal Index Number) is an open, 10-character geo-coded address introduced by India Post (Department of Posts),
+        developed with IIT Hyderabad and NRSC (ISRO). Each code names a small square patch of ground (~3.8 m × 3.8 m), so a house, gate or shop entrance can be
+        addressed precisely even where street addresses are missing or ambiguous.
+      </p>
+
+      <h3>The idea: keep slicing a square into 4 × 4</h3>
+      <ol>
+        <li><strong>Start with one big box</strong> covering the country: latitude 2.5°–38.5° N and longitude 63.5°–99.5° E (a 36° × 36° square).</li>
+        <li><strong>Level 1:</strong> cut the box into a 4 × 4 grid (16 equal tiles, 9° × 9°, roughly 1,000 km each). The tile that contains your point gives the <strong>1st character</strong>, read from the symbol grid below (row 1 is the north edge, column 1 the west edge).</li>
+        <li><strong>Levels 2 – 10:</strong> take only that tile, cut it into 4 × 4 again, and pick the sub-tile containing your point. Each level adds one more character and makes the tile 4× narrower and 4× shorter.</li>
+        <li><strong>After 10 levels</strong> the tile is 36° ÷ 4<sup>10</sup> ≈ 0.0000343°, about <strong>3.8 m</strong> on a side. In total there are 16<sup>10</sup> ≈ 1.1 trillion tiles.</li>
+        <li><strong>Writing it:</strong> the 10 characters are shown as <code>XXX-XXX-XXXX</code>. <strong>Decoding</strong> repeats the same narrowing, character by character, and returns the centre of the final tile.</li>
+      </ol>
+
+      <h3>The 16-symbol grid used at every level</h3>
+      <table class="mini-grid" aria-label="DIGIPIN symbol grid">
+        <tr><td class="dim"></td><td class="dim">col 1</td><td class="dim">col 2</td><td class="dim">col 3</td><td class="dim">col 4</td></tr>
+        <tr><td class="dim">row 1 (N)</td><td>F</td><td>C</td><td>9</td><td>8</td></tr>
+        <tr><td class="dim">row 2</td><td>J</td><td>3</td><td>2</td><td>7</td></tr>
+        <tr><td class="dim">row 3</td><td>K</td><td>4</td><td>5</td><td>6</td></tr>
+        <tr><td class="dim">row 4 (S)</td><td>L</td><td>M</td><td>P</td><td>T</td></tr>
+      </table>
+      <p class="note" style="margin-top: 4px;">The alphabet is <code>2 3 4 5 6 7 8 9 C F J K L M P T</code>. Letters and digits that are easily confused (for example 0/O or 1/I) are left out.</p>
+
+      <h3>Tile size at each level</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Level</th><th>Tiles per side</th><th>Total tiles</th><th>Tile size (degrees)</th><th>North–South</th><th>East–West (at selected latitude)</th>
+            </tr>
+          </thead>
+          <tbody id="levelTableBody"></tbody>
+        </table>
+      </div>
+
+      <h3>Useful things to know</h3>
+      <ul>
+        <li><strong>Prefix = bigger area.</strong> Every shorter prefix of a code is the larger tile that contains it. Two codes starting with the same few characters sit in the same large tile, which makes nearby places easy to group.</li>
+        <li><strong>A code is an area, not a point.</strong> Decoding gives the centre of the 3.8 m tile; your real position can be up to about 2 m away from it.</li>
+        <li><strong>Boundaries matter.</strong> Two points a metre apart on opposite sides of a tile edge can have codes that differ from the first characters onward.</li>
+        <li><strong>East–West size shrinks toward the north.</strong> Tiles are equal in degrees, so they are a little narrower in metres at higher latitudes (see the table above).</li>
+        <li><strong>Try it:</strong> use the L1–L10 buttons in the India map above to see how each level subdivides the country, then the 10-level map to see the nested tiles around your own point.</li>
+      </ul>
+    </div>
+
+    <footer class="foot">DIGIPIN Explorer v8 • Map data © Google / OpenStreetMap contributors</footer>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -725,6 +906,7 @@
           allowLocBtn.disabled = false;
           setPermHelp("");
           renderEncode(true, { syncPinInput: true });
+          fetchAddress();
         },
         (err) => {
           allowLocBtn.disabled = false;
@@ -841,6 +1023,7 @@
 
         drawMapLevels(lat, lon, res.pin, res.trace, shouldFitMap);
         updateIframe(lat, lon);
+        afterRender();
       } catch (err) {
         if (!preserveExistingOnError) {
           pinOutput.textContent = "---";
@@ -906,6 +1089,327 @@
         runDecode();
       }
     });
+
+    // =====================================================================
+    // v8: Share my location
+    // =====================================================================
+    const shareNameEl = document.getElementById("shareName");
+    const shareMsgEl = document.getElementById("shareMessage");
+    const shareStatusEl = document.getElementById("shareStatus");
+    const addrNoteEl = document.getElementById("addrNote");
+    const fetchAddrBtn = document.getElementById("fetchAddrBtn");
+    const addrFields = {
+      full: document.getElementById("addrFull"),
+      city: document.getElementById("addrCity"),
+      district: document.getElementById("addrDistrict"),
+      state: document.getElementById("addrState"),
+      pincode: document.getElementById("addrPin")
+    };
+    let addrKey = "";
+
+    function curCoords() {
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+    }
+    function coordKey(c) { return `${c.lat.toFixed(7)},${c.lon.toFixed(7)}`; }
+    function gmapsLink(c) { return `https://www.google.com/maps?q=${c.lat.toFixed(7)},${c.lon.toFixed(7)}`; }
+
+    function setShareStatus(msg, isErr) {
+      shareStatusEl.textContent = msg || "";
+      shareStatusEl.classList.toggle("err", !!isErr);
+    }
+
+    let msgEdited = false;
+
+    function rebuildShareMessage() {
+      if (msgEdited) return;
+      const c = curCoords();
+      if (!c) { shareMsgEl.value = ""; return; }
+      const on = (id) => document.getElementById(id).checked;
+      const v = (el) => el.value.trim();
+      const lines = ["Glad to share my location 📍"];
+      if (on("incName") && v(shareNameEl)) lines.push(`Location: ${v(shareNameEl)}`);
+      if (on("incAddress") && v(addrFields.full)) lines.push(`Address: ${v(addrFields.full)}`);
+      if (on("incRegion")) {
+        if (v(addrFields.city)) lines.push(`City: ${v(addrFields.city)}`);
+        if (v(addrFields.district)) lines.push(`District: ${v(addrFields.district)}`);
+        if (v(addrFields.state)) lines.push(`State: ${v(addrFields.state)}`);
+        if (v(addrFields.pincode)) lines.push(`PIN code: ${v(addrFields.pincode)}`);
+      }
+      const pin = pinOutput.textContent.trim();
+      if (on("incDigipin") && pin && pin !== "---") lines.push(`DIGIPIN: ${pin}`);
+      if (on("incCoords")) lines.push(`Lat, Long: ${c.lat.toFixed(7)}, ${c.lon.toFixed(7)}`);
+      if (on("incLink")) lines.push(`Google Maps: ${gmapsLink(c)}`);
+      shareMsgEl.value = lines.join("\n");
+    }
+
+    async function fetchAddress() {
+      const c = curCoords();
+      if (!c) { setShareStatus("Enter a valid latitude and longitude first.", true); return false; }
+      fetchAddrBtn.disabled = true;
+      setShareStatus("Fetching address…");
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${c.lat}&lon=${c.lon}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const a = data.address || {};
+        addrFields.full.value = data.display_name || "";
+        addrFields.city.value = a.city || a.town || a.village || a.municipality || a.suburb || a.hamlet || "";
+        addrFields.district.value = a.state_district || a.county || "";
+        addrFields.state.value = a.state || "";
+        addrFields.pincode.value = a.postcode || "";
+        addrKey = coordKey(c);
+        addrNoteEl.textContent = "";
+        setShareStatus(msgEdited ? "Address fetched ✓ (your edited message is unchanged — click Reset message to include it)" : "Address fetched ✓");
+        rebuildShareMessage();
+        return true;
+      } catch (e) {
+        setShareStatus(`Could not fetch the address (${e.message}). You can type it in manually.`, true);
+        return false;
+      } finally {
+        fetchAddrBtn.disabled = false;
+      }
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        try { shareMsgEl.select(); return document.execCommand("copy"); } catch (__) { return false; }
+      }
+    }
+
+    async function prepareMessage() {
+      const c = curCoords();
+      if (!c) { setShareStatus("Enter a valid latitude and longitude first.", true); return null; }
+      const needsAddr = document.getElementById("incAddress").checked || document.getElementById("incRegion").checked;
+      if (needsAddr && addrKey !== coordKey(c)) await fetchAddress();
+      rebuildShareMessage();
+      return shareMsgEl.value;
+    }
+
+    async function shareLocation() {
+      const text = await prepareMessage();
+      if (!text) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: shareNameEl.value.trim() || "My location", text });
+          setShareStatus("Shared ✓");
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
+      const ok = await copyText(text);
+      setShareStatus(ok ? "Share sheet not available here — message copied instead ✓" : "Could not share or copy. Select the preview text manually.", !ok);
+    }
+
+    document.getElementById("shareBtn").addEventListener("click", shareLocation);
+    fetchAddrBtn.addEventListener("click", fetchAddress);
+    document.getElementById("waBtn").addEventListener("click", async () => {
+      const text = await prepareMessage();
+      if (text) window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    });
+    document.getElementById("copyMsgBtn").addEventListener("click", async () => {
+      const text = await prepareMessage();
+      if (!text) return;
+      const ok = await copyText(text);
+      setShareStatus(ok ? "Message copied ✓" : "Could not copy. Select the preview text manually.", !ok);
+    });
+    shareMsgEl.addEventListener("input", () => {
+      msgEdited = shareMsgEl.value.trim() !== "";
+      if (!msgEdited) rebuildShareMessage();
+      else setShareStatus("Editing message — it will no longer update automatically.");
+    });
+    document.getElementById("resetMsgBtn").addEventListener("click", () => {
+      msgEdited = false;
+      rebuildShareMessage();
+      setShareStatus("Message reset from the fields ✓");
+    });
+    [shareNameEl, ...Object.values(addrFields)].forEach((el) => el.addEventListener("input", rebuildShareMessage));
+    document.querySelectorAll(".share-inc").forEach((cb) => cb.addEventListener("change", rebuildShareMessage));
+
+    // =====================================================================
+    // v8: India division map (all tiles for Level 1 … 10)
+    // =====================================================================
+    const INDIA_MAX_TILES = 4096;
+    const gTiles = (lyr) => L.tileLayer(`https://{s}.google.com/vt/lyrs=${lyr}&x={x}&y={y}&z={z}`, {
+      maxZoom: 22, subdomains: ["mt0", "mt1", "mt2", "mt3"], attribution: "Map data © Google"
+    });
+    const iRoad = gTiles("m");
+    const iHybrid = gTiles("y");
+    const iOsm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 22, attribution: "© OpenStreetMap" });
+
+    const indiaMap = L.map("indiaMap", { center: [20.5, 81.5], zoom: 4, layers: [iRoad], preferCanvas: true });
+    L.control.layers({ "Google Road": iRoad, "Google Hybrid": iHybrid, "OpenStreetMap": iOsm }).addTo(indiaMap);
+    const indiaTiles = L.layerGroup().addTo(indiaMap);
+    const indiaLabelGroup = L.layerGroup().addTo(indiaMap);
+    const indiaInfoEl = document.getElementById("indiaInfo");
+    const indiaLabelsEl = document.getElementById("indiaLabels");
+    const FULL_BOX = [[BOUNDS.minLat, BOUNDS.minLon], [BOUNDS.maxLat, BOUNDS.maxLon]];
+    let indiaLevel = 1;
+    let indiaDrawTimer = null;
+
+    function tileCode(n, r, c) {
+      let s = "";
+      for (let k = 1; k <= n; k++) {
+        const p = Math.pow(4, n - k);
+        s += DIGIPIN_GRID[Math.floor(r / p) % 4][Math.floor(c / p) % 4];
+      }
+      return s;
+    }
+
+    function scheduleIndiaDraw() {
+      clearTimeout(indiaDrawTimer);
+      indiaDrawTimer = setTimeout(drawIndiaTiles, 40);
+    }
+
+    function drawIndiaTiles() {
+      indiaTiles.clearLayers();
+      indiaLabelGroup.clearLayers();
+      const n = indiaLevel;
+      const div = Math.pow(4, n);
+      const step = (BOUNDS.maxLat - BOUNDS.minLat) / div;
+      const sizeText = `${formatSize(step * 110570)} (N–S) × ~${formatSize(step * 111320 * Math.cos(20.5 * Math.PI / 180))} (E–W at 20.5°N)`;
+      const head = `Level ${n}: ${(div * div).toLocaleString("en-US")} tiles in total, each ${step < 0.01 ? step.toFixed(6) : step} ° ≈ ${sizeText}.`;
+      const b = indiaMap.getBounds();
+
+      if (b.getNorth() < BOUNDS.minLat || b.getSouth() > BOUNDS.maxLat || b.getEast() < BOUNDS.minLon || b.getWest() > BOUNDS.maxLon) {
+        indiaInfoEl.textContent = `${head} The current view is outside the DIGIPIN area — click “Fit India”.`;
+        return;
+      }
+
+      const clamp = (v) => Math.max(0, Math.min(div - 1, v));
+      const r0 = clamp(Math.floor((BOUNDS.maxLat - Math.min(b.getNorth(), BOUNDS.maxLat)) / step));
+      const r1 = clamp(Math.floor((BOUNDS.maxLat - Math.max(b.getSouth(), BOUNDS.minLat)) / step));
+      const c0 = clamp(Math.floor((Math.max(b.getWest(), BOUNDS.minLon) - BOUNDS.minLon) / step));
+      const c1 = clamp(Math.floor((Math.min(b.getEast(), BOUNDS.maxLon) - BOUNDS.minLon) / step));
+      const count = (r1 - r0 + 1) * (c1 - c0 + 1);
+
+      if (count > INDIA_MAX_TILES) {
+        indiaInfoEl.textContent = `${head} About ${count.toLocaleString("en-US")} tiles are in view — zoom in (limit ${INDIA_MAX_TILES.toLocaleString("en-US")}) or choose a lower level.`;
+        return;
+      }
+
+      const color = LEVEL_COLORS[n - 1];
+      const curRaw = currentTrace.length >= n ? currentTrace.slice(0, n).map((t) => t.char).join("") : "";
+      const tilePx = step * 256 * Math.pow(2, indiaMap.getZoom()) / 360;
+      const showLabels = indiaLabelsEl.checked && tilePx >= 24 && count <= 700;
+
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const code = tileCode(n, r, c);
+          const north = BOUNDS.maxLat - r * step;
+          const south = north - step;
+          const west = BOUNDS.minLon + c * step;
+          const east = west + step;
+          const isCur = code === curRaw;
+
+          L.rectangle([[south, west], [north, east]], {
+            color: isCur ? "#0969da" : color,
+            weight: isCur ? 3 : 1,
+            fillColor: isCur ? "#0969da" : color,
+            fillOpacity: isCur ? 0.22 : 0.03
+          }).bindTooltip(`<b>L${n}</b>: ${formatPrefix(code)}${isCur ? " (your point)" : ""}`, { sticky: true }).addTo(indiaTiles);
+
+          if (showLabels) {
+            const txt = (n <= 2 || tilePx >= 90) ? formatPrefix(code) : code[n - 1];
+            L.marker([(north + south) / 2, (west + east) / 2], {
+              interactive: false,
+              icon: L.divIcon({
+                className: "",
+                html: `<div class="tile-lbl" style="color:${isCur ? "#0550ae" : color}">${txt}</div>`,
+                iconSize: [0, 0]
+              })
+            }).addTo(indiaLabelGroup);
+          }
+        }
+      }
+      indiaInfoEl.textContent = `${head} Showing ${count.toLocaleString("en-US")} tile${count === 1 ? "" : "s"} in view.`;
+    }
+
+    function setIndiaLevel(n) {
+      indiaLevel = n;
+      document.querySelectorAll("#indiaLevelButtons .lvl-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.level) === n);
+      });
+      if (n <= 3 || currentTrace.length < n - 2) {
+        indiaMap.fitBounds(FULL_BOX, { padding: [10, 10], animate: false });
+      } else {
+        const t = currentTrace[n - 3]; // ancestor tile two levels up → 256 tiles of this level
+        indiaMap.fitBounds([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], { padding: [10, 10], animate: false });
+      }
+      scheduleIndiaDraw();
+    }
+
+    const indiaBtnsEl = document.getElementById("indiaLevelButtons");
+    for (let i = 1; i <= 10; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lvl-btn" + (i === 1 ? " active" : "");
+      btn.textContent = `L${i}`;
+      btn.dataset.level = String(i);
+      btn.title = `Show all Level ${i} tiles`;
+      btn.style.borderBottom = `3px solid ${LEVEL_COLORS[i - 1]}`;
+      btn.addEventListener("click", () => setIndiaLevel(i));
+      indiaBtnsEl.appendChild(btn);
+    }
+
+    document.getElementById("indiaFitBtn").addEventListener("click", () => {
+      indiaMap.fitBounds(FULL_BOX, { padding: [10, 10], animate: false });
+      scheduleIndiaDraw();
+    });
+    indiaLabelsEl.addEventListener("change", scheduleIndiaDraw);
+    indiaMap.on("moveend", scheduleIndiaDraw);
+    indiaMap.on("click", (e) => {
+      latInput.value = e.latlng.lat.toFixed(7);
+      lonInput.value = e.latlng.lng.toFixed(7);
+      renderEncode(false, { syncPinInput: true });
+    });
+
+    // =====================================================================
+    // v8: level-size table in the explanatory note
+    // =====================================================================
+    function renderLevelTable() {
+      const tb = document.getElementById("levelTableBody");
+      if (!tb) return;
+      const last = currentTrace[9];
+      const lat = last ? (last.minLat + last.maxLat) / 2 : 20.5;
+      tb.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const n = i + 1;
+        const side = Math.pow(4, n);
+        const step = (BOUNDS.maxLat - BOUNDS.minLat) / side;
+        return `<tr>
+          <td><span class="swatch" style="background:${LEVEL_COLORS[i]}"></span>${n}</td>
+          <td>${side.toLocaleString("en-US")}</td>
+          <td>${(side * side).toLocaleString("en-US")}</td>
+          <td>${step >= 0.01 ? step.toFixed(4) : step.toFixed(7)}°</td>
+          <td>~${formatSize(step * 110570)}</td>
+          <td>~${formatSize(step * 111320 * Math.cos(lat * Math.PI / 180))}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    // Called after every successful encode (see renderEncode)
+    function afterRender() {
+      try {
+        const c = curCoords();
+        if (c && addrKey && addrKey !== coordKey(c)) {
+          addrNoteEl.textContent = "The point changed — click “Fetch address for this point” to refresh the address fields.";
+        }
+        if (msgEdited) setShareStatus("Point changed — your edited message still has the old details. Click Reset message to rebuild it.", true);
+        rebuildShareMessage();
+        renderLevelTable();
+        scheduleIndiaDraw();
+      } catch (_) {}
+    }
+
+    renderLevelTable();
+    setIndiaLevel(1);
 
     renderEncode(true, { syncPinInput: true, preserveExistingOnError: false });
   </script>
