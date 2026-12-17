@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGIPIN Encoder, Decoder &amp; 10-Level Map Grid</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --accent-soft: #ddf4ff;
+      --error-bg: #ffebe9;
+      --error-border: #ff8182;
+      --error-text: #cf222e;
+      --warn-bg: #fff8c5;
+      --warn-border: #d4a72c;
+      --warn-text: #7d4e00;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .project-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      background: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(9, 105, 218, 0.2);
+    }
+
+    .project-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .project-date {
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: var(--mono);
+      background: rgba(255, 255, 255, 0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    h2 { margin: 0 0 8px; font-size: 1.05rem; }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 0.95rem;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    button {
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f6f8fa;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover { background: #eef2f6; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+
+    button.allow-loc {
+      background: #1a7f37;
+      border-color: #1a7f37;
+      color: #fff;
+    }
+
+    button.allow-loc:hover { background: #116329; }
+
+    button.lvl-btn {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+    }
+
+    button.lvl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .result-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid #80ccff;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pin-value {
+      font-family: var(--mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--accent-hover);
+    }
+
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 4px;
+    }
+
+    .error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      font-size: 0.86rem;
+      display: none;
+    }
+
+    .perm-help {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 0.84rem;
+      display: none;
+    }
+
+    .perm-badge {
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #f0f2f5;
+      border: 1px solid var(--border);
+    }
+
+    #gridMap {
+      width: 100%;
+      height: 460px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      z-index: 1;
+    }
+
+    .gmap-iframe {
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .level-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .code-badge {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid currentColor;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    th {
+      font-family: var(--sans);
+      font-weight: 600;
+      color: var(--muted);
+      background: #f6f8fa;
+    }
+
+    tr.trace-row { cursor: pointer; }
+    tr.trace-row:hover { background: #f0f6fc; }
+
+    .swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .decode-row {
+      display: flex;
+      gap: 10px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+
+    .decode-row > div { flex: 1 1 220px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="project-banner">
+      <div class="project-title">MAP CODING Exploration project by Amit Lijo</div>
+      <div class="project-date">17 Dec 2026 • v7</div>
+    </div>
+
+    <h1>DIGIPIN Encoder, Decoder &amp; 10-Level Grid Map</h1>
+    <p class="subtitle">
+      India Post 10-character geocode (~3.8 m × 3.8 m grid) • Bounds: Lat 2.5°–38.5° N, Lon 63.5°–99.5° E
+    </p>
+
+    <div class="card">
+      <form id="encodeForm">
+        <div class="grid-2">
+          <div>
+            <label for="latInput">Latitude (Decimal Degrees)</label>
+            <input id="latInput" type="number" step="any" value="9.8932350" required />
+          </div>
+          <div>
+            <label for="lonInput">Longitude (Decimal Degrees)</label>
+            <input id="lonInput" type="number" step="any" value="76.8392972" required />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary">Generate DIGIPIN</button>
+          <button type="button" id="allowLocBtn" class="allow-loc">Allow Location &amp; Fetch GPS</button>
+          <button type="button" id="resetDefaultBtn">Reset Default (9.8932350, 76.8392972)</button>
+          <span id="permStatus" class="perm-badge">Location: Checking…</span>
+        </div>
+      </form>
+
+      <div id="errorBox" class="error"></div>
+      <div id="permHelpBox" class="perm-help"></div>
+
+      <div class="result-box">
+        <div>
+          <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: var(--muted);">
+            Computed DIGIPIN
+          </div>
+          <div id="pinOutput" class="pin-value">---</div>
+          <div id="cellBoundsOutput" class="meta"></div>
+        </div>
+        <button type="button" id="copyBtn">Copy</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
+      <div class="level-bar">
+        <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
+        <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
+        <button type="button" id="fitAllBtn" class="lvl-btn">Fit All</button>
+        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
+          <input type="checkbox" id="toggleLabels" checked />
+          Show code labels
+        </label>
+      </div>
+      <div id="gridMap"></div>
+      <div class="note">
+        Uses Leaflet with <strong>Google Maps Satellite/Hybrid &amp; Road tiles</strong> so you can draw all 10 nested DIGIPIN rectangles with code labels directly on top (standard Google <code>iframe</code> embeds block custom rectangle overlays across domains). Click any level button or trace row below to zoom to that cell.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Google Maps Embed (iframe)</h2>
+      <div class="actions" style="margin-top: 0;">
+        <button type="button" id="iframeZoomPinBtn" class="lvl-btn active">Pin View (z=19)</button>
+        <button type="button" id="iframeSatBtn" class="lvl-btn">Toggle Satellite / Road</button>
+        <a id="openGmapsLink" target="_blank" rel="noopener" style="font-size: 0.82rem; align-self: center; margin-left: auto; color: var(--accent);">
+          Open in Google Maps ↗
+        </a>
+      </div>
+      <iframe
+        id="gmapIframe"
+        class="gmap-iframe"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+    </div>
+
+    <div class="card">
+      <h2>Reverse Lookup (DIGIPIN → Cell Center)</h2>
+      <div class="decode-row">
+        <div>
+          <label for="pinInput">DIGIPIN Code</label>
+          <input id="pinInput" type="text" placeholder="e.g. MC6-P74-P7C8" />
+        </div>
+        <button type="button" id="decodeBtn">Decode to Lat / Lon</button>
+      </div>
+      <div id="decodeError" class="error"></div>
+      <div id="decodeOutput" class="meta" style="margin-top: 10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Level-by-Level Subdivision Trace (Click a row to zoom map)</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Lvl</th>
+              <th>Char</th>
+              <th>Prefix Code</th>
+              <th>(Row, Col)</th>
+              <th>Lat Range</th>
+              <th>Lon Range</th>
+              <th>Approx. Size</th>
+            </tr>
+          </thead>
+          <tbody id="traceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const DIGIPIN_GRID = [
+      ["F", "C", "9", "8"],
+      ["J", "3", "2", "7"],
+      ["K", "4", "5", "6"],
+      ["L", "M", "P", "T"]
+    ];
+
+    const LEVEL_COLORS = [
+      "#1f2328", "#6e40c9", "#0969da", "#0e8a16", "#1b7c83",
+      "#9a6700", "#bc4c00", "#cf222e", "#bf3989", "#e36209"
+    ];
+
+    const BOUNDS = { minLat: 2.5, maxLat: 38.5, minLon: 63.5, maxLon: 99.5 };
+    const CHAR_TO_RC = {};
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        CHAR_TO_RC[DIGIPIN_GRID[r][c]] = { r, c };
+      }
+    }
+
+    function formatPrefix(raw) {
+      if (raw.length <= 3) return raw;
+      if (raw.length <= 6) return `${raw.slice(0, 3)}-${raw.slice(3)}`;
+      return `${raw.slice(0, 3)}-${raw.slice(3, 6)}-${raw.slice(6)}`;
+    }
+
+    function encodeDigipin(lat, lon) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        throw new Error("Please enter valid numeric latitude and longitude values.");
+      }
+      if (lat < BOUNDS.minLat || lat > BOUNDS.maxLat || lon < BOUNDS.minLon || lon > BOUNDS.maxLon) {
+        throw new Error(
+          `Coordinates out of DIGIPIN range. Lat: [${BOUNDS.minLat}, ${BOUNDS.maxLat}], Lon: [${BOUNDS.minLon}, ${BOUNDS.maxLon}].`
+        );
+      }
+
+      let minLat = BOUNDS.minLat, maxLat = BOUNDS.maxLat;
+      let minLon = BOUNDS.minLon, maxLon = BOUNDS.maxLon;
+      let rawPin = "";
+      const trace = [];
+
+      for (let level = 1; level <= 10; level++) {
+        const latStep = (maxLat - minLat) / 4;
+        const lonStep = (maxLon - minLon) / 4;
+
+        let row = Math.floor((maxLat - lat) / latStep);
+        if (row < 0) row = 0;
+        if (row > 3) row = 3;
+
+        let col = Math.floor((lon - minLon) / lonStep);
+        if (col < 0) col = 0;
+        if (col > 3) col = 3;
+
+        const ch = DIGIPIN_GRID[row][col];
+        rawPin += ch;
+
+        const cellMaxLat = maxLat - row * latStep;
+        const cellMinLat = cellMaxLat - latStep;
+        const cellMinLon = minLon + col * lonStep;
+        const cellMaxLon = cellMinLon + lonStep;
+
+        minLat = cellMinLat;
+        maxLat = cellMaxLat;
+        minLon = cellMinLon;
+        maxLon = cellMaxLon;
+
+        const centerLat = (minLat + maxLat) / 2;
+        const latMeters = (maxLat - minLat) * 110570;
+        const lonMeters = (maxLon - minLon) * 111320 * Math.cos((centerLat * Math.PI) / 180);
+
+        trace.push({
+          level, char: ch, prefix: formatPrefix(rawPin), row, col,
+          minLat, maxLat, minLon, maxLon, latMeters, lonMeters
+        });
+      }
+
+      return {
+        pin: formatPrefix(rawPin),
+        rawPin,
+        bounds: { minLat, maxLat, minLon, maxLon },
+        center: { lat: (minLat + maxLat) / 2, lon: (minLon + maxLon) / 2 },
+        trace
+      };
+    }
+
+    function decodeDigipin(pinStr) {
+      const stripped = String(pinStr || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (stripped.length !== 10) {
+        throw new Error(`DIGIPIN must have 10 characters (found ${stripped.length}).`);
+      }
+
+      let minLat = BOUNDS.minLat, maxLat = BOUNDS.maxLat;
+      let minLon = BOUNDS.minLon, maxLon = BOUNDS.maxLon;
+
+      for (let i = 0; i < 10; i++) {
+        const ch = stripped[i];
+        const pos = Object.prototype.hasOwnProperty.call(CHAR_TO_RC, ch) ? CHAR_TO_RC[ch] : null;
+        if (!pos) {
+          throw new Error(`Invalid DIGIPIN character "${ch}".`);
+        }
+
+        const latStep = (maxLat - minLat) / 4;
+        const lonStep = (maxLon - minLon) / 4;
+
+        const cellMaxLat = maxLat - pos.r * latStep;
+        const cellMinLat = cellMaxLat - latStep;
+        const cellMinLon = minLon + pos.c * lonStep;
+        const cellMaxLon = cellMinLon + lonStep;
+
+        minLat = cellMinLat;
+        maxLat = cellMaxLat;
+        minLon = cellMinLon;
+        maxLon = cellMaxLon;
+      }
+
+      const lat = (minLat + maxLat) / 2;
+      const lon = (minLon + maxLon) / 2;
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        throw new Error(`Computed latitude or longitude is invalid (NaN) for "${stripped}" [lat=${lat}, lon=${lon}, minLat=${minLat}, maxLat=${maxLat}, minLon=${minLon}, maxLon=${maxLon}].`);
+      }
+
+      return {
+        formattedPin: formatPrefix(stripped),
+        lat,
+        lon,
+        bounds: { minLat, maxLat, minLon, maxLon }
+      };
+    }
+
+    function formatSize(m) {
+      return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(1)} m`;
+    }
+
+    const gRoad = L.tileLayer("https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+      maxZoom: 22, subdomains: ["mt0", "mt1", "mt2", "mt3"], attribution: "Map data © Google"
+    });
+    const gHybrid = L.tileLayer("https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+      maxZoom: 22, subdomains: ["mt0", "mt1", "mt2", "mt3"], attribution: "Map data © Google"
+    });
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 22, attribution: "© OpenStreetMap"
+    });
+
+    const map = L.map("gridMap", { center: [9.893235, 76.8392972], zoom: 19, layers: [gHybrid] });
+    L.control.layers({ "Google Hybrid": gHybrid, "Google Road": gRoad, "OpenStreetMap": osm }).addTo(map);
+
+    const rectLayerGroup = L.layerGroup().addTo(map);
+    const labelLayerGroup = L.layerGroup().addTo(map);
+    let currentMarker = null;
+    let currentTrace = [];
+    let activeLevel = 10;
+
+    const levelButtonsEl = document.getElementById("levelButtons");
+    for (let i = 1; i <= 10; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lvl-btn" + (i === 10 ? " active" : "");
+      btn.textContent = `L${i}`;
+      btn.dataset.level = String(i);
+      btn.style.borderBottom = `3px solid ${LEVEL_COLORS[i - 1]}`;
+      btn.addEventListener("click", () => zoomToLevel(i));
+      levelButtonsEl.appendChild(btn);
+    }
+
+    function updateLevelButtonLabels(trace) {
+      document.querySelectorAll("#levelButtons .lvl-btn").forEach((btn) => {
+        const lvl = Number(btn.dataset.level);
+        const item = trace && trace.find((x) => x.level === lvl);
+        btn.textContent = item ? `L${lvl}-${item.char}` : `L${lvl}`;
+        btn.title = item ? `Zoom to Level ${lvl}: ${item.prefix}` : `Zoom to Level ${lvl}`;
+      });
+    }
+
+    function setActiveLevelButton(lvl) {
+      activeLevel = lvl;
+      document.querySelectorAll("#levelButtons .lvl-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.level) === lvl);
+      });
+    }
+
+    function zoomToLevel(lvl) {
+      const t = currentTrace.find((x) => x.level === lvl);
+      if (!t) return;
+      setActiveLevelButton(lvl);
+      map.fitBounds([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], { padding: [36, 36], maxZoom: 21 });
+    }
+
+    document.getElementById("fitAllBtn").addEventListener("click", () => {
+      if (currentTrace.length === 0) return;
+      const t = currentTrace[0];
+      map.fitBounds([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], { padding: [20, 20] });
+    });
+
+    const toggleLabelsEl = document.getElementById("toggleLabels");
+    toggleLabelsEl.addEventListener("change", () => {
+      if (toggleLabelsEl.checked) map.addLayer(labelLayerGroup);
+      else map.removeLayer(labelLayerGroup);
+    });
+
+    map.on("click", (e) => {
+      latInput.value = e.latlng.lat.toFixed(7);
+      lonInput.value = e.latlng.lng.toFixed(7);
+      renderEncode(false, { syncPinInput: true });
+    });
+
+    let iframeSat = true;
+    const gmapIframe = document.getElementById("gmapIframe");
+    const openGmapsLink = document.getElementById("openGmapsLink");
+
+    function updateIframe(lat, lon) {
+      const tParam = iframeSat ? "k" : "m";
+      gmapIframe.src = `https://maps.google.com/maps?q=${lat},${lon}&z=19&t=${tParam}&output=embed`;
+      openGmapsLink.href = `https://www.google.com/maps?q=${lat},${lon}`;
+    }
+
+    document.getElementById("iframeSatBtn").addEventListener("click", () => {
+      iframeSat = !iframeSat;
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) updateIframe(lat, lon);
+    });
+
+    document.getElementById("iframeZoomPinBtn").addEventListener("click", () => {
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) updateIframe(lat, lon);
+    });
+
+    const permStatus = document.getElementById("permStatus");
+    const permHelpBox = document.getElementById("permHelpBox");
+    const allowLocBtn = document.getElementById("allowLocBtn");
+
+    function setPermHelp(html) {
+      if (!html) {
+        permHelpBox.style.display = "none";
+        permHelpBox.innerHTML = "";
+      } else {
+        permHelpBox.innerHTML = html;
+        permHelpBox.style.display = "block";
+      }
+    }
+
+    function updatePermBadge(state) {
+      if (state === "granted") {
+        permStatus.textContent = "Location: Allowed ✓";
+        allowLocBtn.textContent = "Fetch My GPS Now";
+      } else if (state === "denied") {
+        permStatus.textContent = "Location: Blocked";
+        allowLocBtn.textContent = "Allow Location & Fetch GPS";
+      } else if (state === "prompt") {
+        permStatus.textContent = "Location: Prompt ready";
+        allowLocBtn.textContent = "Allow Location & Fetch GPS";
+      } else {
+        permStatus.textContent = "Location: Manual click";
+      }
+    }
+
+    function requestAndFetchLocation() {
+      errorBox.style.display = "none";
+      setPermHelp("");
+
+      if (!navigator.geolocation) {
+        errorBox.textContent = "Geolocation is not supported by this browser.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      if (!window.isSecureContext && location.protocol !== "file:") {
+        setPermHelp(
+          "Browsers only allow GPS on <strong>HTTPS</strong> or <strong>localhost</strong>. If you opened this page on plain HTTP, please use HTTPS or click on the map to pick your location."
+        );
+      }
+
+      allowLocBtn.disabled = true;
+      allowLocBtn.textContent = "Requesting GPS…";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latInput.value = pos.coords.latitude.toFixed(7);
+          lonInput.value = pos.coords.longitude.toFixed(7);
+          updatePermBadge("granted");
+          allowLocBtn.disabled = false;
+          setPermHelp("");
+          renderEncode(true, { syncPinInput: true });
+        },
+        (err) => {
+          allowLocBtn.disabled = false;
+          updatePermBadge(err.code === 1 ? "denied" : "prompt");
+          if (err.code === 1) {
+            errorBox.textContent = "Unable to fetch GPS location: Permission was denied by the browser.";
+            errorBox.style.display = "block";
+            setPermHelp(
+              "<strong>How to re-enable Location:</strong> Because browsers block re-prompting automatically after a denial, click the <strong>site settings / lock icon</strong> next to the address bar → set <strong>Location</strong> to <strong>Allow</strong> → reload the page. Note that local <code>file://</code> or <code>content://</code> pages on mobile often block GPS unless served via <code>http://localhost</code> or <code>https://</code>."
+            );
+          } else {
+            errorBox.textContent = `Unable to fetch GPS location: ${err.message}`;
+            errorBox.style.display = "block";
+          }
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    allowLocBtn.addEventListener("click", requestAndFetchLocation);
+
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "geolocation" }).then((status) => {
+        updatePermBadge(status.state);
+        status.onchange = () => updatePermBadge(status.state);
+      }).catch(() => updatePermBadge("unknown"));
+    } else {
+      updatePermBadge("unknown");
+    }
+
+    const latInput = document.getElementById("latInput");
+    const lonInput = document.getElementById("lonInput");
+    const pinOutput = document.getElementById("pinOutput");
+    const cellBoundsOutput = document.getElementById("cellBoundsOutput");
+    const errorBox = document.getElementById("errorBox");
+    const traceBody = document.getElementById("traceBody");
+    const pinInput = document.getElementById("pinInput");
+    const decodeOutput = document.getElementById("decodeOutput");
+    const decodeError = document.getElementById("decodeError");
+
+    function drawMapLevels(lat, lon, pinText, trace, shouldFit) {
+      rectLayerGroup.clearLayers();
+      labelLayerGroup.clearLayers();
+
+      trace.forEach((t) => {
+        const color = LEVEL_COLORS[t.level - 1];
+        const rect = L.rectangle([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], {
+          color,
+          weight: t.level === 10 ? 3 : 2,
+          fillColor: color,
+          fillOpacity: t.level === 10 ? 0.25 : 0.04,
+          dashArray: t.level <= 6 ? "5, 4" : null
+        }).bindTooltip(
+          `<b>L${t.level}-${t.char}</b>: ${t.prefix}<br>Size: ~${formatSize(t.latMeters)} × ${formatSize(t.lonMeters)}`,
+          { sticky: true }
+        );
+        rect.addTo(rectLayerGroup);
+
+        const label = L.marker([t.maxLat, t.minLon], {
+          interactive: false,
+          icon: L.divIcon({
+            className: "",
+            html: `<div class="code-badge" style="color:${color}">L${t.level}-${t.char}: ${t.prefix}</div>`,
+            iconSize: [0, 0],
+            iconAnchor: [-2, -2]
+          })
+        });
+        label.addTo(labelLayerGroup);
+      });
+
+      if (currentMarker) map.removeLayer(currentMarker);
+      currentMarker = L.circleMarker([lat, lon], {
+        radius: 6, color: "#ffffff", weight: 2, fillColor: "#0969da", fillOpacity: 1
+      }).bindPopup(`<b>${pinText}</b><br>${lat.toFixed(7)}, ${lon.toFixed(7)}`).addTo(map);
+
+      if (shouldFit) zoomToLevel(activeLevel);
+    }
+
+    function renderEncode(shouldFitMap = true, opts = {}) {
+      const { syncPinInput = false, preserveExistingOnError = true } = opts;
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+
+      try {
+        const res = encodeDigipin(lat, lon);
+        currentTrace = res.trace;
+        pinOutput.textContent = res.pin;
+        if (syncPinInput) pinInput.value = res.pin;
+
+        updateLevelButtonLabels(res.trace);
+
+        const last = res.trace[9];
+        cellBoundsOutput.textContent =
+          `Cell Center: ${res.center.lat.toFixed(7)}, ${res.center.lon.toFixed(7)} | Approx. Cell: ~${formatSize(last.latMeters)} × ~${formatSize(last.lonMeters)}`;
+
+        traceBody.innerHTML = res.trace.map((t) => `
+          <tr class="trace-row" data-level="${t.level}">
+            <td><span class="swatch" style="background:${LEVEL_COLORS[t.level - 1]}"></span>${t.level}</td>
+            <td><strong>${t.char}</strong></td>
+            <td>${t.prefix}</td>
+            <td>(${t.row}, ${t.col})</td>
+            <td>${t.minLat.toFixed(6)} .. ${t.maxLat.toFixed(6)}</td>
+            <td>${t.minLon.toFixed(6)} .. ${t.maxLon.toFixed(6)}</td>
+            <td>~${formatSize(t.latMeters)} × ${formatSize(t.lonMeters)}</td>
+          </tr>
+        `).join("");
+
+        document.querySelectorAll(".trace-row").forEach((row) => {
+          row.addEventListener("click", () => zoomToLevel(Number(row.dataset.level)));
+        });
+
+        drawMapLevels(lat, lon, res.pin, res.trace, shouldFitMap);
+        updateIframe(lat, lon);
+      } catch (err) {
+        if (!preserveExistingOnError) {
+          pinOutput.textContent = "---";
+          cellBoundsOutput.textContent = "";
+          traceBody.innerHTML = "";
+          updateLevelButtonLabels([]);
+          rectLayerGroup.clearLayers();
+          labelLayerGroup.clearLayers();
+        }
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    document.getElementById("encodeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      renderEncode(true, { syncPinInput: true, preserveExistingOnError: false });
+    });
+
+    latInput.addEventListener("change", () => renderEncode(true, { syncPinInput: true }));
+    lonInput.addEventListener("change", () => renderEncode(true, { syncPinInput: true }));
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      latInput.value = "9.8932350";
+      lonInput.value = "76.8392972";
+      activeLevel = 10;
+      renderEncode(true, { syncPinInput: true, preserveExistingOnError: false });
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = pinOutput.textContent.trim();
+      if (!text || text === "---") return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById("copyBtn");
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = prev), 1200);
+      } catch (_) {}
+    });
+
+    function runDecode() {
+      decodeError.style.display = "none";
+      decodeError.textContent = "";
+      try {
+        const dec = decodeDigipin(pinInput.value);
+        pinInput.value = dec.formattedPin;
+        latInput.value = dec.lat.toFixed(7);
+        lonInput.value = dec.lon.toFixed(7);
+        decodeOutput.textContent = `${dec.formattedPin} → Center: ${dec.lat.toFixed(7)}, ${dec.lon.toFixed(7)}`;
+        activeLevel = 10;
+        renderEncode(true, { syncPinInput: false, preserveExistingOnError: true });
+      } catch (err) {
+        decodeError.textContent = err.message + " | Raw input: " + JSON.stringify(pinInput.value);
+        decodeError.style.display = "block";
+      }
+    }
+
+    document.getElementById("decodeBtn").addEventListener("click", runDecode);
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runDecode();
+      }
+    });
+
+    renderEncode(true, { syncPinInput: true, preserveExistingOnError: false });
+  </script>
+</body>
+</html>
