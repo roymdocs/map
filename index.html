@@ -270,6 +270,18 @@
       z-index: 1;
     }
 
+    .grid-warning {
+      margin: 0 0 10px;
+      color: var(--error-text);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .saved-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .saved-item:last-child { border-bottom: none; }
+    .saved-name { font-weight: 700; font-size: 0.92rem; }
+    .saved-item a { font-size: 0.8rem; font-family: var(--mono); color: var(--accent); word-break: break-all; }
+
     .gmap-iframe {
       width: 100%;
       height: 360px;
@@ -417,8 +429,8 @@
     </p>
 
     <nav class="nav-chips" aria-label="Sections">
-      <a href="#sec-generate">Generate</a>
       <a href="#sec-grid">10-level map</a>
+      <a href="#sec-generate">Generate</a>
       <a href="#sec-share">Share location</a>
       <a href="#sec-iframe">Google embed</a>
       <a href="#sec-india">India tiles (L1–L10)</a>
@@ -427,6 +439,24 @@
       <a href="#sec-trace">Trace</a>
       <a href="#sec-about">How DIGIPIN works</a>
     </nav>
+
+    <div class="card" id="sec-grid">
+      <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
+      <p class="grid-warning" role="alert">Warning: Zoom out, Click the exact location to ensure correctness of your exact location for accuracy.</p>
+      <div class="level-bar">
+        <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
+        <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
+        <button type="button" id="fitAllBtn" class="lvl-btn">Fit All</button>
+        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
+          <input type="checkbox" id="toggleLabels" checked />
+          Show code labels
+        </label>
+      </div>
+      <div id="gridMap"></div>
+      <div class="note">
+        Uses Leaflet with <strong>Google Maps Satellite/Hybrid &amp; Road tiles</strong> so you can draw all 10 nested DIGIPIN rectangles with code labels directly on top (standard Google <code>iframe</code> embeds block custom rectangle overlays across domains). Click any level button or trace row below to zoom to that cell.
+      </div>
+    </div>
 
     <div class="card" id="sec-generate">
       <form id="encodeForm">
@@ -460,23 +490,6 @@
           <div id="cellBoundsOutput" class="meta"></div>
         </div>
         <button type="button" id="copyBtn">Copy</button>
-      </div>
-    </div>
-
-    <div class="card" id="sec-grid">
-      <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
-      <div class="level-bar">
-        <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
-        <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
-        <button type="button" id="fitAllBtn" class="lvl-btn">Fit All</button>
-        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
-          <input type="checkbox" id="toggleLabels" checked />
-          Show code labels
-        </label>
-      </div>
-      <div id="gridMap"></div>
-      <div class="note">
-        Uses Leaflet with <strong>Google Maps Satellite/Hybrid &amp; Road tiles</strong> so you can draw all 10 nested DIGIPIN rectangles with code labels directly on top (standard Google <code>iframe</code> embeds block custom rectangle overlays across domains). Click any level button or trace row below to zoom to that cell.
       </div>
     </div>
 
@@ -517,6 +530,7 @@
         <button type="button" id="shareBtn" class="primary">Share…</button>
         <button type="button" id="waBtn" class="allow-loc">WhatsApp</button>
         <button type="button" id="copyMsgBtn">Copy message</button>
+        <button type="button" id="saveLocBtn">Save location</button>
         <button type="button" id="resetMsgBtn" title="Discard your edits and rebuild the message from the fields above">Reset message</button>
         <span id="shareStatus" class="status" role="status" aria-live="polite"></span>
       </div>
@@ -526,6 +540,16 @@
         <strong>OpenStreetMap (Nominatim)</strong> because Google&rsquo;s Geocoding API needs a private API key that cannot be safely embedded in a public HTML file.
         The <strong>Google Maps link uses the exact latitude/longitude</strong> (7 decimals). You can correct any address field by hand, or edit the message text directly before sharing. Once you edit the message it stops updating automatically; use <strong>Reset message</strong> to rebuild it from the fields and tick boxes.
       </div>
+    </div>
+
+    <div class="card" id="sec-saved">
+      <h2>🔖 Saved Locations</h2>
+      <div id="savedList"></div>
+      <div class="actions">
+        <button type="button" id="resetSavedBtn" title="Delete all saved locations">Reset saved list</button>
+        <span id="savedStatus" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="note">Saved in this browser only (localStorage). Each entry uses the &ldquo;Location name&rdquo; box above and the Google Maps link of the currently selected point.</div>
     </div>
 
     <div class="card" id="sec-iframe">
@@ -1518,10 +1542,84 @@
       } catch (_) {}
     }
 
+    // =====================================================================
+    // Saved locations (name + Google Maps URL), persisted in localStorage
+    // =====================================================================
+    const SAVED_KEY = "digipin_saved_locations_v1";
+    const SAVED_URL_PREFIX = "https://www.google.com/maps?q=";
+    const savedListEl = document.getElementById("savedList");
+    const savedStatusEl = document.getElementById("savedStatus");
+    let savedLocs = [];
+
+    function loadSaved() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+        savedLocs = Array.isArray(arr)
+          ? arr.filter((x) => x && typeof x.name === "string" && typeof x.url === "string" && x.url.startsWith(SAVED_URL_PREFIX))
+          : [];
+      } catch (_) { savedLocs = []; }
+    }
+
+    function persistSaved() {
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedLocs)); return true; }
+      catch (_) { return false; }
+    }
+
+    function renderSaved() {
+      savedListEl.textContent = "";
+      if (!savedLocs.length) {
+        const p = document.createElement("div");
+        p.className = "meta";
+        p.textContent = "No saved locations yet.";
+        savedListEl.appendChild(p);
+        return;
+      }
+      savedLocs.forEach((x) => {
+        const row = document.createElement("div");
+        row.className = "saved-item";
+        const nm = document.createElement("div");
+        nm.className = "saved-name";
+        nm.textContent = x.name;
+        const a = document.createElement("a");
+        a.href = x.url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = x.url;
+        row.append(nm, a);
+        savedListEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("saveLocBtn").addEventListener("click", () => {
+      const c = curCoords();
+      if (!c) { savedStatusEl.textContent = "Enter a valid latitude and longitude first."; return; }
+      const pin = pinOutput.textContent.trim();
+      const name = shareNameEl.value.trim() || (pin && pin !== "---" ? `Location ${pin}` : "Unnamed location");
+      savedLocs.push({ name, url: gmapsLink(c) });
+      const ok = persistSaved();
+      renderSaved();
+      savedStatusEl.textContent = ok ? "Saved ✓" : "Saved for this page session only (browser storage is unavailable).";
+    });
+
+    document.getElementById("resetSavedBtn").addEventListener("click", () => {
+      if (savedLocs.length && !confirm("Delete all saved locations?")) return;
+      savedLocs = [];
+      persistSaved();
+      renderSaved();
+      savedStatusEl.textContent = "Saved list cleared ✓";
+    });
+
+    loadSaved();
+    renderSaved();
+
     renderLevelTable();
     setIndiaLevel(1);
 
     renderEncode(true, { syncPinInput: true, preserveExistingOnError: false });
+
+    // Ask for location permission on load; on success the lat/lon boxes and DIGIPIN switch to the user's position.
+    // If denied/unavailable, the default coordinates above stay in place as a fallback.
+    requestAndFetchLocation();
   </script>
 </body>
 </html>
