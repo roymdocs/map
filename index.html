@@ -53,16 +53,41 @@
       gap: 6px 12px;
       background: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
       color: #ffffff;
-      padding: 12px 18px;
+      padding: 16px 20px;
       border-radius: 10px;
       margin-bottom: 14px;
       box-shadow: 0 2px 6px rgba(9, 105, 218, 0.2);
     }
 
-    .project-title {
-      font-size: 1.05rem;
+    .project-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+    .project-kicker {
+      font-size: 0.72rem;
       font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #b6e3ff;
+    }
+
+    .project-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.2;
       letter-spacing: 0.2px;
+    }
+
+    .project-subtitle {
+      font-size: 1rem;
+      font-style: italic;
+      font-weight: 500;
+      color: #ddf4ff;
+    }
+
+    .project-credit {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-style: italic;
+      color: #eaf5ff;
     }
 
     .project-date {
@@ -377,7 +402,12 @@
 <body>
   <div class="container">
     <div class="project-banner">
-      <div class="project-title">MAP CODING Exploration project by Amit Lijo</div>
+      <div class="project-head">
+        <div class="project-kicker">Advanced Experiments in AI-Assisted Programming</div>
+        <div class="project-title">Unbundling the India-Post DigiPIN Method</div>
+        <div class="project-subtitle">An AI-Assisted MAP CODING Exploration</div>
+        <div class="project-credit">A Project by <strong>Amit Lijo</strong> [ Vimala Public School, Thodupuzha ]</div>
+      </div>
       <div class="project-date">17 Dec 2026 </div>
     </div>
 
@@ -388,11 +418,12 @@
 
     <nav class="nav-chips" aria-label="Sections">
       <a href="#sec-generate">Generate</a>
-      <a href="#sec-share">Share location</a>
       <a href="#sec-grid">10-level map</a>
+      <a href="#sec-share">Share location</a>
       <a href="#sec-iframe">Google embed</a>
       <a href="#sec-india">India tiles (L1–L10)</a>
       <a href="#sec-decode">Decode</a>
+      <a href="#sec-locmap">Location pin</a>
       <a href="#sec-trace">Trace</a>
       <a href="#sec-about">How DIGIPIN works</a>
     </nav>
@@ -432,6 +463,23 @@
       </div>
     </div>
 
+    <div class="card" id="sec-grid">
+      <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
+      <div class="level-bar">
+        <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
+        <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
+        <button type="button" id="fitAllBtn" class="lvl-btn">Fit All</button>
+        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
+          <input type="checkbox" id="toggleLabels" checked />
+          Show code labels
+        </label>
+      </div>
+      <div id="gridMap"></div>
+      <div class="note">
+        Uses Leaflet with <strong>Google Maps Satellite/Hybrid &amp; Road tiles</strong> so you can draw all 10 nested DIGIPIN rectangles with code labels directly on top (standard Google <code>iframe</code> embeds block custom rectangle overlays across domains). Click any level button or trace row below to zoom to that cell.
+      </div>
+    </div>
+
     <div class="card" id="sec-share">
       <h2>📍 Share My Location</h2>
       <div class="grid-2">
@@ -453,15 +501,15 @@
 
       <div class="chk-row">
         <span style="font-size: 0.82rem; font-weight: 600;">Include in shared message:</span>
-        <label class="chk"><input type="checkbox" class="share-inc" id="incName" checked /> Location name</label>
-        <label class="chk"><input type="checkbox" class="share-inc" id="incAddress" checked /> Full address</label>
-        <label class="chk"><input type="checkbox" class="share-inc" id="incRegion" checked /> City, district, state, PIN</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incName" /> Location name</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incAddress" /> Full address</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incRegion" /> City, district, state, PIN</label>
         <label class="chk"><input type="checkbox" class="share-inc" id="incDigipin" checked /> DIGIPIN</label>
-        <label class="chk"><input type="checkbox" class="share-inc" id="incCoords" checked /> Latitude / Longitude</label>
+        <label class="chk"><input type="checkbox" class="share-inc" id="incCoords" /> Latitude / Longitude</label>
         <label class="chk"><input type="checkbox" class="share-inc" id="incLink" checked /> Google Maps link</label>
       </div>
 
-      <label for="shareMessage" style="margin-top: 14px;">Draft Message preview (Please add your Nuilding name/house name, Number etc. Also double check City, PIN code etc for accuracy)</label>
+      <label for="shareMessage" style="margin-top: 14px;">Draft Message preview (Please add your Building name/house name, Number etc. Also double check City, PIN code etc for accuracy)</label>
       <textarea id="shareMessage" rows="8"></textarea>
 
       <div class="actions">
@@ -477,23 +525,6 @@
         The message uses whichever point is currently selected above (GPS, typed, or clicked on a map). The address is looked up from
         <strong>OpenStreetMap (Nominatim)</strong> because Google&rsquo;s Geocoding API needs a private API key that cannot be safely embedded in a public HTML file.
         The <strong>Google Maps link uses the exact latitude/longitude</strong> (7 decimals). You can correct any address field by hand, or edit the message text directly before sharing. Once you edit the message it stops updating automatically; use <strong>Reset message</strong> to rebuild it from the fields and tick boxes.
-      </div>
-    </div>
-
-    <div class="card" id="sec-grid">
-      <h2>All 10 Levels Grid Overlay Map (Rectangles + DIGIPIN Codes)</h2>
-      <div class="level-bar">
-        <span style="font-size: 0.82rem; font-weight: 600;">Zoom to Level:</span>
-        <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
-        <button type="button" id="fitAllBtn" class="lvl-btn">Fit All</button>
-        <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; font-weight: 500; cursor: pointer;">
-          <input type="checkbox" id="toggleLabels" checked />
-          Show code labels
-        </label>
-      </div>
-      <div id="gridMap"></div>
-      <div class="note">
-        Uses Leaflet with <strong>Google Maps Satellite/Hybrid &amp; Road tiles</strong> so you can draw all 10 nested DIGIPIN rectangles with code labels directly on top (standard Google <code>iframe</code> embeds block custom rectangle overlays across domains). Click any level button or trace row below to zoom to that cell.
       </div>
     </div>
 
@@ -546,6 +577,18 @@
       </div>
       <div id="decodeError" class="error"></div>
       <div id="decodeOutput" class="meta" style="margin-top: 10px;"></div>
+    </div>
+
+    <div class="card" id="sec-locmap">
+      <h2>📌 Precise Location Map (click the pin for the address)</h2>
+      <div class="actions" style="margin-top: 0;">
+        <span id="locMapInfo" class="meta" style="margin: 0;"></span>
+      </div>
+      <div id="locMap" class="gmap-iframe"></div>
+      <div class="note">
+        Shows the currently selected point (including a point decoded above). Click the pin to look up its address from
+        <strong>OpenStreetMap (Nominatim)</strong>; the address is an approximate reverse-geocode and may not be an exact street address.
+      </div>
     </div>
 
     <div class="card" id="sec-trace">
@@ -802,11 +845,14 @@
       });
     }
 
+    const GRID_ZOOM_OFFSET = -1;   // -1 = one step zoomed OUT, +1 = one step zoomed IN (10-level grid map only)
+
     function zoomToLevel(lvl) {
       const t = currentTrace.find((x) => x.level === lvl);
       if (!t) return;
       setActiveLevelButton(lvl);
-      map.fitBounds([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], { padding: [36, 36], maxZoom: 21 });
+      map.fitBounds([[t.minLat, t.minLon], [t.maxLat, t.maxLon]], { padding: [36, 36], maxZoom: 21, animate: false });
+      map.setZoom(map.getZoom() + GRID_ZOOM_OFFSET, { animate: false });
     }
 
     document.getElementById("fitAllBtn").addEventListener("click", () => {
@@ -1141,6 +1187,9 @@
       if (on("incDigipin") && pin && pin !== "---") lines.push(`DIGIPIN: ${pin}`);
       if (on("incCoords")) lines.push(`Lat, Long: ${c.lat.toFixed(7)}, ${c.lon.toFixed(7)}`);
       if (on("incLink")) lines.push(`Google Maps: ${gmapsLink(c)}`);
+      lines.push("......");
+      lines.push("To find DIGIPIN code of your location, Click here:");
+      lines.push("https://roymdocs.github.io/map/");
       shareMsgEl.value = lines.join("\n");
     }
 
@@ -1394,6 +1443,66 @@
       }).join("");
     }
 
+    // =====================================================================
+    // Precise-location map under Reverse Lookup (pin click -> address)
+    // =====================================================================
+    const lmRoad = L.tileLayer("https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", { maxZoom: 22, subdomains: ["mt0", "mt1", "mt2", "mt3"], attribution: "Map data © Google" });
+    const lmHybrid = L.tileLayer("https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", { maxZoom: 22, subdomains: ["mt0", "mt1", "mt2", "mt3"], attribution: "Map data © Google" });
+    const locMap = L.map("locMap", { center: [20.5, 81.5], zoom: 5, layers: [lmHybrid] });
+    L.control.layers({ "Google Hybrid": lmHybrid, "Google Road": lmRoad }).addTo(locMap);
+    const locMarker = L.marker([20.5, 81.5]);
+    let locMarkerOnMap = false;
+    const locMapInfoEl = document.getElementById("locMapInfo");
+    const locAddrCache = {};
+
+    function locPopupNode(c, addrText) {
+      const box = document.createElement("div");
+      box.style.cssText = "max-width:240px;font-size:0.82rem;line-height:1.4;";
+      const pin = pinOutput.textContent.trim();
+      const head = document.createElement("div");
+      head.style.fontWeight = "700";
+      head.textContent = pin && pin !== "---" ? `DIGIPIN: ${pin}` : "Selected point";
+      const body = document.createElement("div");
+      body.style.margin = "4px 0";
+      body.textContent = addrText;
+      const co = document.createElement("div");
+      co.style.cssText = "font-family:monospace;color:#57606a;";
+      co.textContent = `${c.lat.toFixed(7)}, ${c.lon.toFixed(7)}`;
+      box.append(head, body, co);
+      return box;
+    }
+
+    locMarker.bindPopup("");
+    locMarker.on("click", async () => {
+      const c = curCoords();
+      if (!c) return;
+      const key = coordKey(c);
+      if (locAddrCache[key]) { locMarker.setPopupContent(locPopupNode(c, locAddrCache[key])); return; }
+      locMarker.setPopupContent(locPopupNode(c, "Fetching address…"));
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=en&lat=${c.lat}&lon=${c.lon}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        locAddrCache[key] = data.display_name || "No address found for this point.";
+      } catch (e) {
+        locMarker.setPopupContent(locPopupNode(c, `Could not fetch the address (${e.message}).`));
+        return;
+      }
+      if (coordKey(curCoords() || c) === key) locMarker.setPopupContent(locPopupNode(c, locAddrCache[key]));
+    });
+
+    function updateLocMap() {
+      const c = curCoords();
+      if (!c) return;
+      locMarker.setLatLng([c.lat, c.lon]);
+      if (!locMarkerOnMap) { locMarker.addTo(locMap); locMarkerOnMap = true; }
+      locMarker.closePopup();
+      locMap.setView([c.lat, c.lon], 19, { animate: false });
+      locMapInfoEl.textContent = `Pin at ${c.lat.toFixed(7)}, ${c.lon.toFixed(7)}`;
+    }
+
     // Called after every successful encode (see renderEncode)
     function afterRender() {
       try {
@@ -1405,6 +1514,7 @@
         rebuildShareMessage();
         renderLevelTable();
         scheduleIndiaDraw();
+        updateLocMap();
       } catch (_) {}
     }
 
